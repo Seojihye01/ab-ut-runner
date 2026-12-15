@@ -107,7 +107,9 @@
       this.emit("screen_view", { screen_id: id, target_id: via, elapsed_ms: this.el(t), extra: { from: prev, sel: { ...this.sel } } });
       if (id === "SCR-28" && this.sel.seat && this.discountAt === null) {
         // 과업 2-2(14시 회차)대로 하지 않고 다른 회차로 할인/쿠폰에 도착하면 그 자리에서 실패 [2026-12-15 연구자 "19:00를 미리 고르면 과업대로 행한 게 아니니까 실패겠지"]
-        if (this.sel.time !== "14:00") { this.finish("task_fail", t, { reason: "not_1400_at_discount", time_at_discount: this.sel.time }); return id; }
+        if (this.sel.time !== "14:00") { this.finish("task_fail", t, { reason: "not_1400_at_discount", time_at_discount: this.sel.time, seat_at_discount: this.sel.seat }); return id; }
+        // 과업 2-3(2층 2열 18번)이 아닌 좌석으로 도착해도 실패 — 기준선 앱은 누를 수 있는 좌석이 이것뿐이었음 [2026-12-15 연구자 "과업 2에서 아무 좌석이나 눌러도 과업 성공했다고 뜨잖아"]
+        if (this.sel.seat !== TARGET_SEAT) { this.finish("task_fail", t, { reason: "wrong_seat_at_discount", seat_at_discount: this.sel.seat }); return id; }
         this.discountAt = t;
       }
       return id;
