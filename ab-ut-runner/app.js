@@ -6,9 +6,9 @@
   const app = document.getElementById("app");
   const qs = new URLSearchParams(location.search);
   const PID_RE = /^P\d{2,3}$/;
-  // 링크에 그룹 표시 허용: ?pid=P01_A (구분용). 기록의 참가자 ID 는 P01 만, 표시한 그룹은 배정(홀수 A·짝수 B)과 맞아야 함 [2026-12-15 연구자 "?pid=P01_A 이런 식으로 못 바꿔?"]
+  // 링크 표시 ?pid=P01_A · P01_B: 표시가 그룹을 정하고 기록 ID 도 P01_A 로 남김(A·B 가 같은 번호를 쓰므로) [2026-12-15 연구자 "뒤에 P01_A, P01_B 이런 식으로 여러 명에게 진행할 거야"]. 표시 없는 P01 은 홀수 A·짝수 B
   const PID_LINK_RE = /^(P\d{2,3})(?:[_-]([AB]))?$/;
-  const parsePid = raw => { const m = PID_LINK_RE.exec(String(raw || "").trim().toUpperCase()); return m ? { pid: m[1], label: m[2] || null } : null; };
+  const parsePid = raw => { const m = PID_LINK_RE.exec(String(raw || "").trim().toUpperCase()); return m ? { pid: m[2] ? m[1] + "_" + m[2] : m[1], label: m[2] || null } : null; };
   const firstPid = parsePid(qs.get("pid"));
   let pid = firstPid ? firstPid.pid : "", linkLabel = firstPid ? firstPid.label : null;
   const origin = qs.get("origin") === "pilot" ? "pilot" : "real";
@@ -53,16 +53,13 @@
 
   // ── 1. 안내·시작 (이어하기 포함) ──
   function intro() {
-    const needPid = !PID_RE.test(pid);
+    const needPid = !parsePid(pid);   // P01 · P01_A 둘 다 받음
     const pidInput = needPid ? h("input", { class: "pid", placeholder: "예: P01_A", autocomplete: "off", "aria-label": "참가자 번호" }) : null;
     const go = () => {
       if (needPid) { const p = parsePid(pidInput.value); if (!p) { pidInput.focus(); pidInput.style.borderColor = "#e5233e"; return; } pid = p.pid; linkLabel = p.label; }
       let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY()) || "null"); } catch (e) {}
       if (saved && saved.stage && saved.stage !== "DONE") { S = saved; mkSender(); log("SESSION", "consent", { extra: { resumed: true, stage: S.stage } }); guard(); return resume(); }
       const a = L.assign(pid, qs.get("g"));
-      if (linkLabel && linkLabel !== a.group) {   // 링크의 그룹 표시가 배정과 다르면 시작하지 않음(잘못 만든 링크)
-        return page([h("h1", {}, "링크를 확인해 주세요"), h("p", {}, "참가자 번호와 그룹 표시가 맞지 않습니다. 연구 담당자에게 받은 링크를 다시 확인해 주세요."), h("p", { class: "muted" }, `${pid}_${linkLabel} → 이 번호는 ${a.group} 그룹입니다`)], [h("button", { class: "btn", onclick: () => location.reload() }, "다시 시도")]);
-      }
       S = { session: "s-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8), seq: 0, events: [], sent: 0, stage: "PRE", group: a.group, source: a.source, attempts: {} };
       mkSender();
       log("SESSION", "consent", { extra: { device: matchMedia("(pointer: coarse)").matches && innerWidth < 900 ? "mobile" : "pc", ua: navigator.userAgent, viewport: `${innerWidth}x${innerHeight}`, endpoint_set: !!ENDPOINT } });
@@ -71,7 +68,10 @@
       if (origin === "pilot" && qs.get("task") === "2") { log("SESSION", "target_click", { target_id: "PILOT:과업2부터", extra: { kind: "pilot_skip", skipped: ["PRE", "TASK-001"] } }); stage("T2"); return brief("TASK-002"); }   // 파일럿 점검용(실제 참가자 링크에는 영향 없음)
       survey("PRE", () => { stage("T1"); brief("TASK-001"); });
     };
-    page([h("h1", {}, "사용성 테스트"), h("p", {}, C.INTRO_TEXT),
+    // 링크로 그룹이 정해지면 안내 첫 문장에 "A안/B안" 표시 [2026-12-15 연구자 "사용성 테스트 A안입니다. 이런 식으로 참가자도 알 수 있게 해줘"]
+    const shownGroup = needPid ? null : L.assign(pid, qs.get("g")).group;
+    const introText = shownGroup ? C.INTRO_TEXT.replace("사용성 테스트입니다.", `사용성 테스트 ${shownGroup}안입니다.`) : C.INTRO_TEXT;
+    page([h("h1", {}, shownGroup ? `사용성 테스트 ${shownGroup}안` : "사용성 테스트"), h("p", {}, introText),
       needPid ? h("p", { class: "muted" }, "안내받은 참가자 번호를 입력해 주세요. 이름·연락처는 적지 마세요.") : null, pidInput,
       origin === "pilot" ? h("p", { class: "muted" }, "[파일럿 점검 모드]") : null], [h("button", { class: "btn", onclick: go }, "시작")]);
   }

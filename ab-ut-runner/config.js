@@ -4,7 +4,7 @@
 window.UT_CONFIG = {
   STUDY_ID: "STUDY-001",
   EXPERIMENT_ID: "EXP-001",
-  PROTOTYPE_VERSION: "ab-ut-runner-1.7 (2026-12-15: 1.6 + 링크 그룹 표시 P01_A)",
+  PROTOTYPE_VERSION: "ab-ut-runner-1.9 (2026-12-15: 1.8 + 시작 화면 A안/B안 표시)",
   SHEET_ENDPOINT: "https://script.google.com/macros/s/AKfycbzXdbCxjBCED0lbvwrtqDTzKWo8ATx_WPIdjygoWolOoCNuNnycWEZMOGlFJXjqc1Vj6w/exec",
   INTRO_TEXT: "사용성 테스트입니다. 화면 이동과 응답은 가명으로 기록되어 결과 분석에만 쓰입니다.",
 };

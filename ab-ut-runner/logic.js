@@ -8,6 +8,8 @@
   // ── 배정: 두 그룹 A(T1-A+T2-A) · B(T1-B+T2-B), P01 A · P02 B … 번갈아 (2026-12-15 연구자 결정) ──
   function assign(pid, override) {
     if (override === "A" || override === "B") return { group: override, source: "url" };
+    const lab = /_([AB])$/.exec(String(pid));   // 링크 표시 P01_A·P01_B 가 그룹을 정함 [2026-12-15 연구자 "뒤에 P01_A, P01_B 이런 식으로 여러 명에게 진행할 거야"]
+    if (lab) return { group: lab[1], source: "link_label" };
     const n = parseInt(String(pid).replace(/\D/g, ""), 10);
     return { group: n % 2 === 1 ? "A" : "B", source: "pid_parity" };
   }
