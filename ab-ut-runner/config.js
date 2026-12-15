@@ -4,7 +4,7 @@
 window.UT_CONFIG = {
   STUDY_ID: "STUDY-001",
   EXPERIMENT_ID: "EXP-001",
-  PROTOTYPE_VERSION: "ab-ut-runner-1.6 (2026-12-15: 1.5 + 다른 좌석으로 할인 도착 시 실패)",
+  PROTOTYPE_VERSION: "ab-ut-runner-1.7 (2026-12-15: 1.6 + 링크 그룹 표시 P01_A)",
   SHEET_ENDPOINT: "https://script.google.com/macros/s/AKfycbzXdbCxjBCED0lbvwrtqDTzKWo8ATx_WPIdjygoWolOoCNuNnycWEZMOGlFJXjqc1Vj6w/exec",
   INTRO_TEXT: "사용성 테스트입니다. 화면 이동과 응답은 가명으로 기록되어 결과 분석에만 쓰입니다.",
 };

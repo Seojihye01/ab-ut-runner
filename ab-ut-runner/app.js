@@ -6,7 +6,11 @@
   const app = document.getElementById("app");
   const qs = new URLSearchParams(location.search);
   const PID_RE = /^P\d{2,3}$/;
-  let pid = (qs.get("pid") || "").toUpperCase();
+  // 링크에 그룹 표시 허용: ?pid=P01_A (구분용). 기록의 참가자 ID 는 P01 만, 표시한 그룹은 배정(홀수 A·짝수 B)과 맞아야 함 [2026-12-15 연구자 "?pid=P01_A 이런 식으로 못 바꿔?"]
+  const PID_LINK_RE = /^(P\d{2,3})(?:[_-]([AB]))?$/;
+  const parsePid = raw => { const m = PID_LINK_RE.exec(String(raw || "").trim().toUpperCase()); return m ? { pid: m[1], label: m[2] || null } : null; };
+  const firstPid = parsePid(qs.get("pid"));
+  let pid = firstPid ? firstPid.pid : "", linkLabel = firstPid ? firstPid.label : null;
   const origin = qs.get("origin") === "pilot" ? "pilot" : "real";
   // ?send=0 : 점검용 — 시트로 보내지 않고 이 기기에만 저장
   const ENDPOINT = qs.get("send") === "0" ? "" : C.SHEET_ENDPOINT;
@@ -50,16 +54,19 @@
   // ── 1. 안내·시작 (이어하기 포함) ──
   function intro() {
     const needPid = !PID_RE.test(pid);
-    const pidInput = needPid ? h("input", { class: "pid", placeholder: "예: P01", autocomplete: "off", "aria-label": "참가자 번호" }) : null;
+    const pidInput = needPid ? h("input", { class: "pid", placeholder: "예: P01_A", autocomplete: "off", "aria-label": "참가자 번호" }) : null;
     const go = () => {
-      if (needPid) { const v = pidInput.value.trim().toUpperCase(); if (!PID_RE.test(v)) { pidInput.focus(); pidInput.style.borderColor = "#e5233e"; return; } pid = v; }
+      if (needPid) { const p = parsePid(pidInput.value); if (!p) { pidInput.focus(); pidInput.style.borderColor = "#e5233e"; return; } pid = p.pid; linkLabel = p.label; }
       let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY()) || "null"); } catch (e) {}
       if (saved && saved.stage && saved.stage !== "DONE") { S = saved; mkSender(); log("SESSION", "consent", { extra: { resumed: true, stage: S.stage } }); guard(); return resume(); }
       const a = L.assign(pid, qs.get("g"));
+      if (linkLabel && linkLabel !== a.group) {   // 링크의 그룹 표시가 배정과 다르면 시작하지 않음(잘못 만든 링크)
+        return page([h("h1", {}, "링크를 확인해 주세요"), h("p", {}, "참가자 번호와 그룹 표시가 맞지 않습니다. 연구 담당자에게 받은 링크를 다시 확인해 주세요."), h("p", { class: "muted" }, `${pid}_${linkLabel} → 이 번호는 ${a.group} 그룹입니다`)], [h("button", { class: "btn", onclick: () => location.reload() }, "다시 시도")]);
+      }
       S = { session: "s-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8), seq: 0, events: [], sent: 0, stage: "PRE", group: a.group, source: a.source, attempts: {} };
       mkSender();
       log("SESSION", "consent", { extra: { device: matchMedia("(pointer: coarse)").matches && innerWidth < 900 ? "mobile" : "pc", ua: navigator.userAgent, viewport: `${innerWidth}x${innerHeight}`, endpoint_set: !!ENDPOINT } });
-      log("SESSION", "variant_assignment", { extra: { group: a.group, source: a.source, T1: "IMP-T1-" + a.group, T2: "IMP-T2-" + a.group } });
+      log("SESSION", "variant_assignment", { extra: { group: a.group, source: a.source, link_label: linkLabel, T1: "IMP-T1-" + a.group, T2: "IMP-T2-" + a.group } });
       guard();
       if (origin === "pilot" && qs.get("task") === "2") { log("SESSION", "target_click", { target_id: "PILOT:과업2부터", extra: { kind: "pilot_skip", skipped: ["PRE", "TASK-001"] } }); stage("T2"); return brief("TASK-002"); }   // 파일럿 점검용(실제 참가자 링크에는 영향 없음)
       survey("PRE", () => { stage("T1"); brief("TASK-001"); });
